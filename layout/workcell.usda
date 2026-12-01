@@ -1,0 +1,890 @@
+#usda 1.0
+(
+    endTimeCode = 1000000
+    metersPerUnit = 1
+    startTimeCode = 0
+    timeCodesPerSecond = 20
+    upAxis = "Z"
+)
+
+over "OmniverseKit_Persp"
+{
+    float exposure:fStop = 5
+    float exposure:responsivity = 1.1026709
+    float exposure:time = 0.02
+}
+
+def PhysicsScene "physicsScene" (
+    prepend apiSchemas = ["NewtonSceneAPI", "PhysxSceneAPI"]
+)
+{
+    vector3f physics:gravityDirection = (0, 0, -1)
+    float physics:gravityMagnitude = 9.81
+    uniform token physxScene:broadphaseType = "MBP"
+    bool physxScene:enableCCD = 1
+    bool physxScene:enableGPUDynamics = 0
+    bool physxScene:enableStabilization = 0
+    uniform token physxScene:solverType = "TGS"
+    uint physxScene:timeStepsPerSecond = 240
+}
+
+def "World"
+{
+    def "Materials"
+    {
+        def Material "Table" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.55
+            float physics:restitution = 0
+            float physics:staticFriction = 0.55
+        }
+
+        def Material "Sleeve" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.45
+            float physics:restitution = 0
+            float physics:staticFriction = 0.45
+        }
+
+        def Material "Grip" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.85
+            float physics:restitution = 0
+            float physics:staticFriction = 0.85
+        }
+
+        def Material "Fixture" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.55
+            float physics:restitution = 0
+            float physics:staticFriction = 0.55
+        }
+
+        def Material "Wood"
+        {
+            token outputs:mdl:surface.connect = </World/Materials/Wood/MeasuredWood.outputs:out>
+            token outputs:surface.connect = </World/Materials/Wood/Surface.outputs:surface>
+
+            def Shader "Reader"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "Texture"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../assets/textures/recorded_background/table_overview.jpg@
+                float2 inputs:st.connect = </World/Materials/Wood/Reader.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                color3f outputs:rgb
+            }
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:diffuseColor.connect = </World/Materials/Wood/Texture.outputs:rgb>
+                float inputs:roughness = 0.85
+                token outputs:surface
+            }
+
+            def Shader "MeasuredWood"
+            {
+                uniform token info:implementationSource = "sourceAsset"
+                uniform asset info:mdl:sourceAsset = @../assets/textures/recorded_background/Table.mdl@
+                uniform token info:mdl:sourceAsset:subIdentifier = "Table"
+                asset inputs:overview = @../assets/textures/recorded_background/table_overview.jpg@
+                asset inputs:wrist = @../assets/textures/recorded_background/table_wrist.jpg@
+                token outputs:out (
+                    renderType = "material"
+                )
+            }
+        }
+
+        def Material "Room"
+        {
+            token outputs:surface.connect = </World/Materials/Room/Surface.outputs:surface>
+
+            def Shader "Reader"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "Texture"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../assets/textures/recorded_background/overview_room.jpg@
+                float2 inputs:st.connect = </World/Materials/Room/Reader.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                color3f outputs:rgb
+            }
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor.connect = </World/Materials/Room/Texture.outputs:rgb>
+                float inputs:roughness = 0.85
+                color3f inputs:specularColor = (0, 0, 0)
+                int inputs:useSpecularWorkflow = 1
+                token outputs:surface
+            }
+        }
+
+        def Material "FarWall"
+        {
+            token outputs:surface.connect = </World/Materials/FarWall/Surface.outputs:surface>
+
+            def Shader "Reader"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "Texture"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../assets/textures/recorded_background/wrist_room.jpg@
+                float2 inputs:st.connect = </World/Materials/FarWall/Reader.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                color3f outputs:rgb
+            }
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor.connect = </World/Materials/FarWall/Texture.outputs:rgb>
+                float inputs:roughness = 0.85
+                color3f inputs:specularColor = (0, 0, 0)
+                int inputs:useSpecularWorkflow = 1
+                token outputs:surface
+            }
+        }
+
+        def Material "GreenCover"
+        {
+            token outputs:surface.connect = </World/Materials/GreenCover/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.06, 0.32, 0.014)
+                float inputs:metallic = 0.12
+                float inputs:roughness = 0.43
+                token outputs:surface
+            }
+        }
+
+        def Material "Frame"
+        {
+            token outputs:surface.connect = </World/Materials/Frame/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.075, 0.087, 0.087)
+                float inputs:metallic = 0.38
+                float inputs:roughness = 0.38
+                token outputs:surface
+            }
+        }
+
+        def Material "RingFinish"
+        {
+            token outputs:surface.connect = </World/Materials/RingFinish/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.18, 0.2, 0.21)
+                float inputs:metallic = 0.76
+                float inputs:roughness = 0.29
+                token outputs:surface
+            }
+        }
+
+        def Material "PostFinish"
+        {
+            token outputs:surface.connect = </World/Materials/PostFinish/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.016, 0.021, 0.022)
+                float inputs:metallic = 0.17
+                float inputs:roughness = 0.48
+                token outputs:surface
+            }
+        }
+
+        def Material "RecordedSleeve"
+        {
+            token outputs:surface.connect = </World/Materials/RecordedSleeve/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.66, 0.71, 0.72)
+                float inputs:metallic = 0.07
+                float inputs:roughness = 0.62
+                token outputs:surface
+            }
+        }
+
+        def Material "RecordedFixture"
+        {
+            token outputs:surface.connect = </World/Materials/RecordedFixture/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.085, 0.18, 0.27)
+                float inputs:metallic = 0.04
+                float inputs:roughness = 0.62
+                token outputs:surface
+            }
+        }
+    }
+
+    def Cube "Table" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        rel material:binding:physics = </World/Materials/Table>
+        float physxCollision:contactOffset = 0.00018
+        float physxCollision:restOffset = 0
+        color3f[] primvars:displayColor = [(0.58, 0.45, 0.3)]
+        double size = 1
+        float xformOp:rotateZ = -0.718
+        float3 xformOp:scale = (1.2446, 1.257, 0.024)
+        double3 xformOp:translate = (0.5189, -0.266, -0.012)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ", "xformOp:scale"]
+    }
+
+    def DomeLight "Light"
+    {
+        float inputs:intensity = 640
+    }
+
+    def Xform "B601" (
+        prepend references = @../assets/robots/b601/ReBot_Arm_DM.usdc@
+    )
+    {
+        double3 xformOp:translate = (0, 0, 0.16340000000000002)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        over "Physics"
+        {
+            over "joint1" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 0.2
+                float drive:angular:physics:maxForce = 27
+                float drive:angular:physics:stiffness = 4
+                uniform token drive:angular:physics:type = "force"
+            }
+
+            over "joint2" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 0.2
+                float drive:angular:physics:maxForce = 27
+                float drive:angular:physics:stiffness = 4
+                uniform token drive:angular:physics:type = "force"
+            }
+
+            over "joint3" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 0.2
+                float drive:angular:physics:maxForce = 27
+                float drive:angular:physics:stiffness = 4
+                uniform token drive:angular:physics:type = "force"
+            }
+
+            over "joint4" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 0.2
+                float drive:angular:physics:maxForce = 7
+                float drive:angular:physics:stiffness = 4
+                uniform token drive:angular:physics:type = "force"
+            }
+
+            over "joint5" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 0.2
+                float drive:angular:physics:maxForce = 7
+                float drive:angular:physics:stiffness = 4
+                uniform token drive:angular:physics:type = "force"
+            }
+
+            over "joint6" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 0.2
+                float drive:angular:physics:maxForce = 7
+                float drive:angular:physics:stiffness = 4
+                uniform token drive:angular:physics:type = "force"
+            }
+
+            over "finger_left" (
+                prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            )
+            {
+                float drive:linear:physics:damping = 8
+                float drive:linear:physics:maxForce = 3
+                float drive:linear:physics:stiffness = 1600
+                uniform token drive:linear:physics:type = "force"
+            }
+
+            over "finger_right" (
+                prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            )
+            {
+                float drive:linear:physics:damping = 8
+                float drive:linear:physics:maxForce = 3
+                float drive:linear:physics:stiffness = 1600
+                uniform token drive:linear:physics:type = "force"
+            }
+        }
+
+        over "Geometry"
+        {
+            over "base_link"
+            {
+                vector3f physics:angularVelocity = (-0.1626732, 0.033690087, -0.05039344)
+                vector3f physics:velocity = (-0.00029516747, 0.00048625702, 0.00027631136)
+                quatd xformOp:orient = (0.9999999999970285, 5.267460378460133e-7, -0.000002373354699864475, -1.809694202189125e-7)
+                double3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (8.559295565646607e-7, -4.2917054088320583e-7, 8.378028867883636e-8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                over "base_link" (
+                    prepend apiSchemas = ["PhysxCollisionAPI"]
+                )
+                {
+                    float physxCollision:contactOffset = 0.00018
+                    float physxCollision:restOffset = 0
+                }
+
+                over "link1"
+                {
+                    vector3f physics:angularVelocity = (-0.16268142, 0.033688594, 1.693751)
+                    vector3f physics:velocity = (-0.00023081466, 0.0007124376, 0.00027803643)
+                    quatf xformOp:orient = (1, -1.99926e-8, -1.0805809e-8, 0.000048013695)
+                    double3 xformOp:translate = (-0.0000841565914206866, 1.1969681159752506e-8, 0.08465001027098404)
+
+                    over "link1" (
+                        prepend apiSchemas = ["PhysxCollisionAPI"]
+                    )
+                    {
+                        float physxCollision:contactOffset = 0.00018
+                        float physxCollision:restOffset = 0
+                    }
+
+                    over "link2"
+                    {
+                        vector3f physics:angularVelocity = (-0.16273877, 0.6314853, 1.6937494)
+                        vector3f physics:velocity = (-0.00019915242, -0.0025006728, 0.0017193609)
+                        quatf xformOp:orient = (-0.7070877, 0.70709074, -0.0049509956, -0.0050189113)
+                        double3 xformOp:translate = (0.020080955398299873, 0.03162692704104058, 0.055550029387290756)
+
+                        over "link2" (
+                            prepend apiSchemas = ["PhysxCollisionAPI"]
+                        )
+                        {
+                            float physxCollision:contactOffset = 0.00018
+                            float physxCollision:restOffset = 0
+                        }
+
+                        over "link3"
+                        {
+                            vector3f physics:angularVelocity = (-0.16278034, 1.0663197, 1.6937484)
+                            vector3f physics:velocity = (0.00078140973, -0.00266385, 0.00091537985)
+                            quatf xformOp:orient = (0.99998784, -8.312462e-8, -1.0838691e-8, -0.0049339035)
+                            double3 xformOp:translate = (-0.26400005696065415, 4.556918620224337e-9, 1.0008987735843355e-8)
+
+                            over "link3" (
+                                prepend apiSchemas = ["PhysxCollisionAPI"]
+                            )
+                            {
+                                float physxCollision:contactOffset = 0.00018
+                                float physxCollision:restOffset = 0
+                            }
+
+                            over "link4"
+                            {
+                                vector3f physics:angularVelocity = (-0.1628594, 1.8935865, 1.6937463)
+                                vector3f physics:velocity = (0.0024556923, 0.002899216, -0.0033880968)
+                                quatf xformOp:orient = (0.99996847, 2.4218696e-7, 2.5481407e-8, 0.007942477)
+                                double3 xformOp:translate = (0.24259976861230234, -0.05400120770268785, -0.0016250126683413496)
+
+                                over "link4" (
+                                    prepend apiSchemas = ["PhysxCollisionAPI"]
+                                )
+                                {
+                                    float physxCollision:contactOffset = 0.00018
+                                    float physxCollision:restOffset = 0
+                                }
+
+                                over "link5"
+                                {
+                                    vector3f physics:angularVelocity = (-0.35281804, 1.8935106, -7.7475743)
+                                    vector3f physics:velocity = (0.0006428774, 0.003912367, -0.0037636417)
+                                    quatf xformOp:orient = (-0.7062347, 0.7062374, 0.03508166, 0.03507947)
+                                    double3 xformOp:translate = (0.07830808986712831, -0.03749979007449128, -0.02999998298236695)
+
+                                    over "link5" (
+                                        prepend apiSchemas = ["PhysxCollisionAPI"]
+                                    )
+                                    {
+                                        float physxCollision:contactOffset = 0.00018
+                                        float physxCollision:restOffset = 0
+                                    }
+
+                                    over "link6"
+                                    {
+                                        vector3f physics:angularVelocity = (-0.119698584, 1.9167542, -7.752264)
+                                        vector3f physics:velocity = (0.0013556747, -0.0039500785, -0.005717269)
+                                        quatf xformOp:orient = (0.7070788, 0.0061362293, 0.7070815, 0.006136169)
+                                        double3 xformOp:translate = (0.028007995338003217, -7.461641993514179e-9, 0.03999999766027873)
+
+                                        over "link6" (
+                                            prepend apiSchemas = ["PhysxCollisionAPI"]
+                                        )
+                                        {
+                                            float physxCollision:contactOffset = 0.00018
+                                            float physxCollision:restOffset = 0
+                                        }
+
+                                        over "end_link"
+                                        {
+                                            vector3f physics:angularVelocity = (-0.119698584, 1.9167542, -7.752264)
+                                            vector3f physics:velocity = (0.0020586844, -0.011531497, -0.0076026367)
+                                            quatf xformOp:orient = (0.000032740845, 0.7071081, -0.00003278449, 0.70710546)
+                                            double3 xformOp:translate = (1.2845449315346258e-8, 5.514902922353071e-11, 0.15539000013884374)
+
+                                            over "finger_left_link"
+                                            {
+                                                vector3f physics:angularVelocity = (-0.119698584, 1.9167542, -7.752264)
+                                                vector3f physics:velocity = (0.002220927, 0.0013707187, -0.008147143)
+                                                quatf xformOp:orient = (1, 1.3194288e-9, 2.6313296e-8, 6.12108e-8)
+                                                double3 xformOp:translate = (2.7061841101350126e-8, 0.000023494653681008508, -4.6042946677538055e-9)
+
+                                                over "left_front" (
+                                                    prepend apiSchemas = ["PhysxCollisionAPI", "MaterialBindingAPI"]
+                                                )
+                                                {
+                                                    rel material:binding:physics = </World/Materials/Grip>
+                                                    float physxCollision:contactOffset = 0.00018
+                                                    float physxCollision:restOffset = 0
+                                                }
+
+                                                over "left_mid" (
+                                                    prepend apiSchemas = ["PhysxCollisionAPI", "MaterialBindingAPI"]
+                                                )
+                                                {
+                                                    rel material:binding:physics = </World/Materials/Grip>
+                                                    float physxCollision:contactOffset = 0.00018
+                                                    float physxCollision:restOffset = 0
+                                                }
+
+                                                over "left_rear" (
+                                                    prepend apiSchemas = ["PhysxCollisionAPI", "MaterialBindingAPI"]
+                                                )
+                                                {
+                                                    rel material:binding:physics = </World/Materials/Grip>
+                                                    float physxCollision:contactOffset = 0.00018
+                                                    float physxCollision:restOffset = 0
+                                                }
+                                            }
+
+                                            over "finger_right_link"
+                                            {
+                                                vector3f physics:angularVelocity = (-0.119698584, 1.9167542, -7.752264)
+                                                vector3f physics:velocity = (-0.0006834815, 0.0010893007, -0.008171246)
+                                                quatf xformOp:orient = (1, 1.3194288e-9, 2.6313296e-8, 6.12108e-8)
+                                                double3 xformOp:translate = (2.6797727648020242e-8, -0.00003140283536887708, -2.094063072943797e-8)
+
+                                                over "right_front" (
+                                                    prepend apiSchemas = ["PhysxCollisionAPI", "MaterialBindingAPI"]
+                                                )
+                                                {
+                                                    rel material:binding:physics = </World/Materials/Grip>
+                                                    float physxCollision:contactOffset = 0.00018
+                                                    float physxCollision:restOffset = 0
+                                                }
+
+                                                over "right_mid" (
+                                                    prepend apiSchemas = ["PhysxCollisionAPI", "MaterialBindingAPI"]
+                                                )
+                                                {
+                                                    rel material:binding:physics = </World/Materials/Grip>
+                                                    float physxCollision:contactOffset = 0.00018
+                                                    float physxCollision:restOffset = 0
+                                                }
+
+                                                over "right_rear" (
+                                                    prepend apiSchemas = ["PhysxCollisionAPI", "MaterialBindingAPI"]
+                                                )
+                                                {
+                                                    rel material:binding:physics = </World/Materials/Grip>
+                                                    float physxCollision:contactOffset = 0.00018
+                                                    float physxCollision:restOffset = 0
+                                                }
+                                            }
+
+                                            over "gripper_base" (
+                                                prepend apiSchemas = ["PhysxCollisionAPI"]
+                                            )
+                                            {
+                                                float physxCollision:contactOffset = 0.00018
+                                                float physxCollision:restOffset = 0
+                                            }
+
+                                            def Camera "Wrist" (
+                                                prepend apiSchemas = ["OmniRtxCameraAutoExposureAPI_1", "OmniRtxCameraExposureAPI_1"]
+                                            )
+                                            {
+                                                float2 clippingRange = (0.002, 5)
+                                                float exposure:fStop = 5
+                                                float exposure:responsivity = 1.1026709
+                                                float exposure:time = 0.02
+                                                float focalLength = 20.34403
+                                                float horizontalAperture = 20.95
+                                                float verticalAperture = 15.712501
+                                                quatd xformOp:orient = (-0.6016159653663635, -0.375028133392334, 0.34562236070632935, 0.6147823333740234)
+                                                double3 xformOp:scale = (1, 1, 1)
+                                                double3 xformOp:translate = (-0.1290000081062317, 0.02428351156413555, 0.0820000171661377)
+                                                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                                                def Cube "Housing"
+                                                {
+                                                    color3f[] primvars:displayColor = [(0.055, 0.31, 0.16)]
+                                                    double size = 1
+                                                    float3 xformOp:scale = (0.048, 0.04, 0.04)
+                                                    double3 xformOp:translate = (0, 0, 0.022)
+                                                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                                                }
+                                            }
+
+                                            over "gripper_base_seeed_yellow" (
+                                                prepend apiSchemas = ["MaterialBindingAPI"]
+                                            )
+                                            {
+                                                rel material:binding = </World/Materials/GreenCover> (
+                                                    bindMaterialAs = "strongerThanDescendants"
+                                                )
+                                            }
+
+                                            over "gripper_base_metal" (
+                                                prepend apiSchemas = ["MaterialBindingAPI"]
+                                            )
+                                            {
+                                                rel material:binding = </World/Materials/Frame> (
+                                                    bindMaterialAs = "strongerThanDescendants"
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    over "link5_anodized_grey" (
+                                        prepend apiSchemas = ["MaterialBindingAPI"]
+                                    )
+                                    {
+                                        rel material:binding = </World/Materials/Frame> (
+                                            bindMaterialAs = "strongerThanDescendants"
+                                        )
+                                    }
+                                }
+
+                                over "link4_seeed_yellow" (
+                                    prepend apiSchemas = ["MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding = </World/Materials/GreenCover> (
+                                        bindMaterialAs = "strongerThanDescendants"
+                                    )
+                                }
+
+                                over "link4_anodized_grey" (
+                                    prepend apiSchemas = ["MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding = </World/Materials/Frame> (
+                                        bindMaterialAs = "strongerThanDescendants"
+                                    )
+                                }
+                            }
+
+                            over "link3_seeed_yellow" (
+                                prepend apiSchemas = ["MaterialBindingAPI"]
+                            )
+                            {
+                                rel material:binding = </World/Materials/GreenCover> (
+                                    bindMaterialAs = "strongerThanDescendants"
+                                )
+                            }
+
+                            over "link3_anodized_grey" (
+                                prepend apiSchemas = ["MaterialBindingAPI"]
+                            )
+                            {
+                                rel material:binding = </World/Materials/Frame> (
+                                    bindMaterialAs = "strongerThanDescendants"
+                                )
+                            }
+                        }
+
+                        over "link2_seeed_yellow" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </World/Materials/GreenCover> (
+                                bindMaterialAs = "strongerThanDescendants"
+                            )
+                        }
+
+                        over "link2_anodized_grey" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </World/Materials/Frame> (
+                                bindMaterialAs = "strongerThanDescendants"
+                            )
+                        }
+                    }
+
+                    over "link1_anodized_grey" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </World/Materials/Frame> (
+                            bindMaterialAs = "strongerThanDescendants"
+                        )
+                    }
+                }
+            }
+        }
+
+        over "Materials"
+        {
+            over "anodized_grey" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Materials/Frame> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "seeed_yellow" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Materials/GreenCover> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "gripper_seeed_yellow" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Materials/GreenCover> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "gripper_base_metal" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Materials/Frame> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+        }
+    }
+
+    def Camera "Overview" (
+        prepend apiSchemas = ["OmniRtxCameraAutoExposureAPI_1", "OmniRtxCameraExposureAPI_1"]
+    )
+    {
+        float2 clippingRange = (0.002, 5)
+        float exposure:fStop = 5
+        float exposure:responsivity = 1.1026709
+        float exposure:time = 0.02
+        float focalLength = 13.129883
+        float horizontalAperture = 20.95
+        float verticalAperture = 15.712501
+        quatd xformOp:orient = (0.017530500888824463, -0.015392634086310863, 0.23354962468147278, 0.9720649719238281)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.37645256519317627, 0.3339410126209259, 0.8386626243591309)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Camera "HDR" (
+        prepend apiSchemas = ["OmniRtxCameraAutoExposureAPI_1", "OmniRtxCameraExposureAPI_1"]
+    )
+    {
+        float2 clippingRange = (0.002, 5)
+        float exposure:fStop = 5
+        float exposure:responsivity = 1.1026709
+        float exposure:time = 0.02
+        float focalLength = 13.147167
+        float horizontalAperture = 20.95
+        float verticalAperture = 15.712501
+        quatd xformOp:orient = (0.6675333976745605, 0.27110549807548523, 0.2452666163444519, 0.6486487984657288)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (1.024780511856079, -0.02593936212360859, 0.6469570994377136)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def "Appearance"
+    {
+        def DistantLight "WindowLight"
+        {
+            float inputs:angle = 18
+            float inputs:intensity = 480
+            float3 xformOp:rotateXYZ = (25, -32, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def Mesh "Wood" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            rel material:binding = </World/Materials/Wood>
+            point3f[] points = [(-0.11122696, -0.8866525, 0.00005), (1.1332753, -0.9022488, 0.00005), (1.149027, 0.35465252, 0.00005), (-0.095475316, 0.37024876, 0.00005)]
+            texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Mesh "Room" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            rel material:binding = </World/Materials/Room>
+            point3f[] points = [(2.4848564, 0.4755961, -1.9898025), (-1.4997936, 0.5828668, -2.141838), (-1.6232673, -2.0806665, -0.7850487), (2.3613827, -2.1879373, -0.6330132)]
+            texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Mesh "FarWall" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            rel material:binding = </World/Materials/FarWall>
+            point3f[] points = [(1.85, 2.684934, -2.415111), (1.85, -1.384207, -2.415111), (1.85, -1.384207, 0.399803), (1.85, 2.684934, 0.399803)]
+            texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+    }
+
+    def "RobotMount"
+    {
+        def Cube "Block" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </World/Materials/Table>
+            float physxCollision:contactOffset = 0.00018
+            float physxCollision:restOffset = 0
+            color3f[] primvars:displayColor = [(0.73, 0.74, 0.71)]
+            double size = 1
+            float3 xformOp:scale = (0.16, 0.22, 0.1554)
+            double3 xformOp:translate = (0, 0, 0.0777)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Plate" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </World/Materials/Table>
+            float physxCollision:contactOffset = 0.00018
+            float physxCollision:restOffset = 0
+            color3f[] primvars:displayColor = [(0.85, 0.24, 0.035)]
+            double size = 1
+            float3 xformOp:scale = (0.16, 0.22, 0.008)
+            double3 xformOp:translate = (0, 0, 0.15940000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Camera "Inspect_layout" (
+        prepend apiSchemas = ["OmniRtxCameraAutoExposureAPI_1", "OmniRtxCameraExposureAPI_1"]
+    )
+    {
+        float2 clippingRange = (0.002, 5)
+        float exposure:fStop = 5
+        float exposure:responsivity = 1.1026709
+        float exposure:time = 0.02
+        float focalLength = 20
+        float horizontalAperture = 20.95
+        float verticalAperture = 15.712501
+        quatd xformOp:orient = (0.8044336438179016, 0.4864141643047333, 0.17644844949245453, 0.29181110858917236)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.8799999952316284, -0.7900000214576721, 0.6600000262260437)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Camera "Inspect_fixture" (
+        prepend apiSchemas = ["OmniRtxCameraAutoExposureAPI_1", "OmniRtxCameraExposureAPI_1"]
+    )
+    {
+        float2 clippingRange = (0.002, 5)
+        float exposure:fStop = 5
+        float exposure:responsivity = 1.1026709
+        float exposure:time = 0.02
+        float focalLength = 20
+        float horizontalAperture = 20.95
+        float verticalAperture = 15.712501
+        quatd xformOp:orient = (0.7874889373779297, 0.48313000798225403, 0.2001190036535263, 0.3261885941028595)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0.7078999876976013, -0.18209999799728394, 0.33000001311302185)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+}
+

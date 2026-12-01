@@ -1,0 +1,8 @@
+{
+  "sleeve_center_m": [0.3770, -0.1714, 0.01475],
+  "fixture_center_m": [0.3879, 0.1379, 0.0],
+  "fixtures": {
+    "funnel": {"model": "funnel_holder.usdc", "yaw_deg": -5.574},
+    "three_post": {"model": "three_post_holder.usdc", "yaw_deg": 54.426}
+  }
+}

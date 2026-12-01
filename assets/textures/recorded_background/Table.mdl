@@ -1,0 +1,15 @@
+mdl 1.7;
+import ::df::*;
+import ::state::*;
+import ::scene::*;
+import ::tex::*;
+import ::math::*;
+
+// Close wrist images expose the wood differently from the fixed overview camera.
+export material Table(uniform texture_2d overview = texture_2d(),
+                      uniform texture_2d wrist = texture_2d()) =
+let {
+    float2 uv = float2(state::texture_coordinate(0).x, state::texture_coordinate(0).y);
+    float far_view = math::smoothstep(0.55, 0.82, math::distance(state::position(), scene::data_lookup_float3("CAMERA_POSITION", float3(0, 0, 1))));
+    color appearance = math::lerp(tex::lookup_color(wrist, uv), tex::lookup_color(overview, uv), far_view);
+} in material(surface: material_surface(scattering: df::diffuse_reflection_bsdf(tint: appearance)));

@@ -1,0 +1,26 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+    startTimeCode = 0
+    endTimeCode = 1000000
+    timeCodesPerSecond = 20
+    subLayers = [@../layout/workcell.usda@]
+)
+
+over "World"
+{
+    def Xform "Sleeve" (prepend references = @../assets/objects/sleeve.usdc@)
+    {
+        double3 xformOp:translate = (0.377, -0.1714, 0.01475)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Fixture" (prepend references = @../assets/objects/three_post_holder.usdc@)
+    {
+        double3 xformOp:translate = (0.3879, 0.1379, 0.0)
+        float xformOp:rotateZ = 54.426
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+    }
+}
